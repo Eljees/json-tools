@@ -79,3 +79,26 @@ def test_invalid_input_preserves_destination(
     dst.write_text("unchanged", encoding="utf-8")
     assert run(monkeypatch, src, dst) == 1
     assert dst.read_text(encoding="utf-8") == "unchanged"
+
+
+def test_nel_keys_and_values(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    src, converted, dst = (tmp_path / name for name in ("in.json", "data.yaml", "out.json"))
+    data = {"a\x85b": "one\x85two", "a b": "café"}
+    src.write_text(json.dumps(data), encoding="utf-8")
+    assert run(monkeypatch, src, converted) == 0
+    assert run(monkeypatch, converted, dst) == 0
+    assert json.loads(dst.read_text(encoding="utf-8")) == data
+
+
+@pytest.mark.parametrize("target", ["json", "csv", "xml"])
+def test_alias_budget_preserves_output(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, target: str
+) -> None:
+    # Use a small budget and ordinary repeated values instead of a large fixture.
+    rows = "- &item {name: sample}\n- *item\n"
+    src, dst = tmp_path / "in.yml", tmp_path / f"out.{target}"
+    src.write_text("row:\n" + rows if target == "xml" else rows, encoding="utf-8")
+    dst.write_text("unchanged", encoding="utf-8")
+    monkeypatch.setattr(cli.converters, "_yaml_expansion_limit", lambda _: 20)
+    assert run(monkeypatch, src, dst) == 1
+    assert dst.read_text(encoding="utf-8") == "unchanged"

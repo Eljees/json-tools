@@ -60,6 +60,10 @@ When converting to another format, use string keys. PyYAML resolves aliases and
 turns unquoted dates and timestamps into values that are exported as ISO strings.
 Quote text such as `"yes"` or `"003"` to keep it a string. Recursive aliases,
 sets, binary values, and non-finite numbers cannot be exported to other formats.
+To limit alias expansion, conversion to JSON, CSV, or XML allows up to one
+million nodes and string characters combined, or 20 times the source length
+in characters, whichever is larger. Each reference counts separately. This
+check happens before writing and is not a byte limit on the formatted file.
 
 Every conversion also accepts:
 
